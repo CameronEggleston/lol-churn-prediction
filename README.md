@@ -92,7 +92,7 @@ The collected data isn't included in this repository, because it contains player
 
 - **"Churned" means stopped playing ranked solo on that account in that region.** Switching modes, accounts or regions looks the same as quitting.
 - **Frequent players are over-represented.** Players are sampled from matches, so heavy players are more likely to be picked; about three-quarters played more than 17 ranked games in the two weeks. Results may not hold for casual players.
-- **Only looks at a small rank window** Players span from silver to platinum, with a high concentration of them in gold.
+- **Only looks at a small rank window.** Players span from silver to platinum, with a high concentration of them in gold.
 - **One cohort.** A second window from another part of the season would test whether the findings hold over time.
 - **Associations, not causes.** The model finds who is at risk; finding out what brings players back would need a controlled experiment.
 
