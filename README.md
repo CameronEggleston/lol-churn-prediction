@@ -1,6 +1,6 @@
 # Predicting Player Churn in League of Legends
 
-Can two weeks of play predict who quits ranked? This project builds a 75,000-player dataset from Riot Games' public API, follows every player for 60 days, and trains models to flag the players most likely to stop playing.
+Can two weeks of play predict who quits ranked? This project looks at a 75,000-player multi-region mid-rank dataset from Riot Games' public API and follows them for 60 days. It trains models to flag the players most likely to stop playing and provides insight to which players are high churn risk.
 
 **[Open the full analysis notebook →](lol_churn_analysis.ipynb)**
 
@@ -23,14 +23,13 @@ Can two weeks of play predict who quits ranked? This project builds a 75,000-pla
 
 ## The question and the design
 
-Players were observed for two weeks, then checked for any ranked solo games over the next 60 days. Every model input comes from the first period and the label from the second, so nothing from the future leaks into the predictions.
+Players were seeded from a two week period, and we use these seeds to collect names of players who play actively during the cohort window by looking at their teammates and opponents. Afterwards, we keep track of their activity in that period for the model input. For the output, we watch that player's activity for the 60 days after the period. The 60 day period is not included in the model output to prevent data leakage.
 
 | Period | Dates (2026) | Used for |
 |---|---|---|
 | Observation window | 15 – 29 July | Features: activity, win rate, KDA, losing streaks, champion and role variety |
 | Follow-up window | 29 July – 27 September | Label: churned = no ranked solo games in these 60 days |
 
-**Finding players who quit.** Riot's ladder only lists players who are active now, so sampling from it would miss everyone who left. Instead, the pipeline samples current Gold players as *seeds*, collects everyone they played with or against during the July window, and excludes the seeds themselves. Many of those teammates and opponents have since stopped playing, which is what lets churners appear in the sample.
 
 ### Churn by region
 
@@ -44,7 +43,7 @@ Players were observed for two weeks, then checked for any ranked solo games over
 
 ### What predicts churn
 
-The three strongest predictors in the model are all about activity. Each row compares players at the low end of the range (roughly the bottom quarter) with those at the high end (roughly the top quarter).
+By permuting the data, I was able to get insight into which factors were the most important to predict churn. The three most important were:
 
 | Predictor | Higher-risk group | Lower-risk group |
 |---|---|---|
@@ -63,10 +62,9 @@ The three strongest predictors in the model are all about activity. Each row com
 ## Methods
 
 **Data pipeline**
-- Crawls all four of Riot's regional API hosts in parallel, one thread per region, each with its own rate budget.
-- Sliding-window rate limiter that reads Riot's `X-App-Rate-Limit` headers, so the same code works with a personal or production key.
-- Handles `429 Too Many Requests` with `Retry-After` back-off, and pauses every thread when the API key expires until a new one is supplied.
-- Every stage writes to SQLite and only does the work that's missing, so a multi-day run can be stopped and resumed safely.
+- Requests data from 4 different regions to reduce the time needed to collect data.
+- Data collected writes to SQLite and only does the work that's missing, making sure the code doesn't break when the API key expires.
+- Can be run in pilot mode to test code on a small dataset before doing a full run.
 
 **Features (13 + region):** games played and observed, win rate (remakes excluded), KDA, CS per minute, game length, share of very short games, early surrenders, champion and role variety, losing streak at the end of the window, days since last game, and days between first and last game.
 
@@ -94,7 +92,7 @@ The collected data isn't included in this repository, because it contains player
 
 - **"Churned" means stopped playing ranked solo on that account in that region.** Switching modes, accounts or regions looks the same as quitting.
 - **Frequent players are over-represented.** Players are sampled from matches, so heavy players are more likely to be picked; about three-quarters played more than 17 ranked games in the two weeks. Results may not hold for casual players.
-- **"Gold" is approximate.** The API only gives a player's current rank, so players were sampled from Gold players' matches rather than checked individually.
+- **Only looks at a small rank window** Players span from silver to platinum, with a high concentration of them in gold.
 - **One cohort.** A second window from another part of the season would test whether the findings hold over time.
 - **Associations, not causes.** The model finds who is at risk; finding out what brings players back would need a controlled experiment.
 
