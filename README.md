@@ -2,89 +2,103 @@
 
 Can two weeks of play predict who quits ranked? This project looks at a 75,000-player multi-region mid-rank dataset from Riot Games' public API and follows them for 60 days. It trains models to flag the players most likely to stop playing and provides insight to which players are high churn risk.
 
-**[Open the full analysis notebook →](lol_churn_analysis.ipynb)**
+**[Open the full analysis notebook →](LOL_Churn_Project.ipynb)**
 
 ## Key results
 
 | | |
 |---|---|
-| **Players** | 75,000 Gold-level ranked players, 18,750 in each of 4 regions (15 servers) |
+| **Players** | 74,174 Gold-level ranked players across 4 regions (15 servers), after removing 826 rows with missing values |
 | **Churn** | 6.4% played no ranked solo games in the 60 days after the observation window |
-| **Best model** | Gradient boosting, **ROC AUC 0.81** (5-fold cross-validation, ±0.004) |
-| **Targeting** | The model's riskiest 10% of players churned at **24.0%**, **4.1×** the average rate |
-| **Strongest signal** | Days since last game: **15.3%** churn after a gap of 2.6+ days, against **1.1%** for players active in the final 9 hours |
-| **Losing streaks** | 6.6% churn after 3+ straight losses against 5.3% with none, but **4.7% against 5.1%** once win rate is accounted for (difference −0.4 points, 95% CI −1.5 to +0.7): no clear effect |
+| **Best models** | LightGBM (ROC AUC **0.820**) and random forest (0.819), effectively tied; logistic regression 0.803 |
+| **Cross-validated** | 5-fold ROC AUC: LightGBM 0.818 ± 0.007, random forest 0.816 ± 0.008, logistic regression 0.802 ± 0.009 |
+| **Targeting** | The riskiest 10% of players churned at **25.5%**, **4.0×** the average rate; the model predicted 26.2% |
+| **Strongest signal** | Days since last game: on its own it reaches ROC AUC **0.793**, so the full models add only about 0.03 |
 
-**Takeaway:** players fade out before they quit. Falling activity predicts churn far better than frustration from losing.
+**Takeaway:** churn is about activity, not skill. Players fade out before they quit, and how recently someone played matters far more than how well they play.
 
-<!-- To show the loss-streak chart, upload streak_vs_churn.png to an images/ folder and delete these comment markers:
-![Churn by losing streak, raw vs. adjusted for win rate](images/streak_vs_churn.png)
+<!-- To show a chart here, save it from the notebook (e.g. fig.savefig("images/churn_by_decile.png", dpi=200, bbox_inches="tight", facecolor="white")),
+upload it to an images/ folder, and delete these comment markers:
+![Churn rate by predicted-risk decile](images/churn_by_decile.png)
 -->
 
 ## The question and the design
 
-Players were seeded from a two week period, and we use these seeds to collect names of players who play actively during the cohort window by looking at their teammates and opponents. Afterwards, we keep track of their activity in that period for the model input. For the output, we watch that player's activity for the 60 days after the period. The 60 day period is not included in the model output to prevent data leakage.
+Players were seeded from a two week period, and we use these seeds to collect names of players who play actively during the cohort window by looking at their teammates and opponents. Afterwards, we keep track of their activity in that period for the model input. For the output, we watch that player's activity for the 60 days after the period. The 60 day period is not included in the model input to prevent data leakage.
 
 | Period | Dates (2026) | Used for |
 |---|---|---|
 | Observation window | 15 – 29 July | Features: activity, win rate, KDA, losing streaks, champion and role variety |
 | Follow-up window | 29 July – 27 September | Label: churned = no ranked solo games in these 60 days |
 
+## Findings
+
+### Who churns
+
+| | Stayed | Churned |
+|---|---|---|
+| Games played in the two weeks | 39.4 | 19.8 |
+| Different champions played | 4.6 | 3.6 |
+| Different roles played | 2.2 | 1.9 |
+| Win rate | 0.491 | 0.469 |
+
+Churned players played about half as many games. Win rate, KDA and losing streaks barely differ: their correlations with churn are all close to zero.
 
 ### Churn by region
 
-| Region | Players | Churned within 60 days |
-|---|---|---|
-| Southeast Asia | 18,750 | 7.2% |
-| Europe | 18,750 | 6.8% |
-| Asia | 18,750 | 5.8% |
-| Americas | 18,750 | 5.7% |
-| **All regions** | **75,000** | **6.4%** |
+| Region | Churned within 60 days |
+|---|---|
+| Southeast Asia | 7.1% |
+| Europe | 6.7% |
+| Asia | 5.8% |
+| Americas | 5.7% |
+
+The differences are small but consistent.
 
 ### What predicts churn
 
-By permuting the data, I was able to get insight into which factors were the most important to predict churn. The three most important were:
+Days since last game is by far the strongest signal. It has the highest correlation with churn (0.30), and in the LightGBM model its importance is about 3.7 times that of the next most important feature, games played in the two weeks.
 
-| Predictor | Higher-risk group | Lower-risk group |
+### Model performance (test set)
+
+| Model | ROC AUC | PR AUC |
 |---|---|---|
-| Days since last game | 15.3% churn (2.6+ days) | 1.1% (played in the final 9 hours) |
-| Games played in the two weeks | 12.5% (17 or fewer) | 1.9% (56 or more) |
-| Spread of recorded games across the window | 11.0% (within ~3 days) | 2.0% (spread over 9+ days) |
+| LightGBM | 0.820 | 0.233 |
+| Random forest | 0.819 | 0.234 |
+| Logistic regression | 0.803 | 0.225 |
+| Days since last game only | 0.793 | 0.222 |
+| No skill (guessing) | 0.500 | 0.063 |
 
-### Model performance
-
-| Group (hold-out players the model never saw) | Churn rate | vs. average |
-|---|---|---|
-| Riskiest 10% | 24.0% | 4.1× |
-| Riskiest 20% | 18.4% | 3.2× |
-| Everyone (players with 3+ recorded games) | 5.8% | 1.0× |
+Split into deciles by predicted risk, the riskiest 10% of test players churned at 25.5% (4.0× the 6.3% average), while the lowest-risk half churned at about 2% or less. Predicted and actual churn rates matched closely in every decile, so the model's probabilities can be taken at face value.
 
 ## Methods
 
-**Data pipeline**
+**Data pipeline** ([`lol_churn_data_collection.ipynb`](lol_churn_data_collection.ipynb))
 - Requests data from 4 different regions to reduce the time needed to collect data.
 - Data collected writes to SQLite and only does the work that's missing, making sure the code doesn't break when the API key expires.
 - Can be run in pilot mode to test code on a small dataset before doing a full run.
 
-**Features (13 + region):** games played and observed, win rate (remakes excluded), KDA, CS per minute, game length, share of very short games, early surrenders, champion and role variety, losing streak at the end of the window, days since last game, and days between first and last game.
+**Features (13):** games played and observed, win rate (remakes excluded), KDA, CS per minute, game length, share of very short games, early surrenders, champion and role variety, losing streak at the end of the window, days since last game, and days between first and last game. `horizon_games`, which defines the label, is excluded.
 
-**Models and evaluation**
-- Logistic regression, random forest and gradient boosting, compared with 5-fold stratified cross-validation.
-- A 25% hold-out set for ROC and precision-recall curves, calibration, and churn rate by predicted-risk decile.
-- Permutation importance to see which features the best model relies on.
-- A loss-streak analysis adjusted for win rate by standardising across win-rate bands, with 95% confidence intervals.
+**Models and evaluation** ([`LOL_Churn_Project.ipynb`](LOL_Churn_Project.ipynb))
+- Stratified 60/20/20 train, validation and test split. LightGBM uses the validation set for early stopping on log loss; the test set is used once, at the end.
+- LightGBM, random forest and logistic regression, compared on ROC AUC and PR AUC against a no-skill baseline and a one-feature baseline.
+- 5-fold stratified cross-validation to check that the comparison holds beyond one split.
+- Correlation analysis, LightGBM feature importance, and churn rate by predicted-risk decile.
 
-**Tools:** Python, pandas, NumPy, scikit-learn, matplotlib, SciPy, SQLite, requests, Jupyter.
+**Tools:** Python, pandas, NumPy, scikit-learn, LightGBM, matplotlib, seaborn, SQLite, requests, Jupyter.
 
 ## How to run it
 
-1. Install the dependencies:
+1. **Collect the data** with `lol_churn_data_collection.ipynb`:
    ```bash
-   pip install pandas requests pyarrow matplotlib scikit-learn scipy
+   pip install pandas requests pyarrow
    ```
-2. Get an API key from the [Riot Developer Portal](https://developer.riotgames.com/) and set it as the `RIOT_API_KEY` environment variable. The notebook asks for it if it isn't set; never paste it into a cell.
-3. Optionally set `PUUID_SALT` to a secret value, so exported player IDs can't be traced back to players.
-4. Set `PILOT = True` in section 1 for a quick 400-player test run, then `PILOT = False` for the full run. With a personal key the full run can take days; progress is saved to SQLite, so it can be stopped and resumed.
+   Get an API key from the [Riot Developer Portal](https://developer.riotgames.com/) and set it as the `RIOT_API_KEY` environment variable. The notebook asks for it if it isn't set; never paste it into a cell. Optionally set `PUUID_SALT` to a secret value, so exported player IDs can't be traced back to players. Set `PILOT = True` in section 1 for a quick 400-player test run, then `PILOT = False` for the full run. With a personal key the full run can take days; progress is saved to SQLite, so it can be stopped and resumed. It produces `lol_churn_gold_dataset.parquet`.
+2. **Run the analysis** with `LOL_Churn_Project.ipynb`, in the same folder as the dataset:
+   ```bash
+   pip install pandas numpy matplotlib seaborn scikit-learn lightgbm pyarrow
+   ```
 
 The collected data isn't included in this repository, because it contains player identifiers.
 
@@ -96,11 +110,18 @@ The collected data isn't included in this repository, because it contains player
 - **One cohort.** A second window from another part of the season would test whether the findings hold over time.
 - **Associations, not causes.** The model finds who is at risk; finding out what brings players back would need a controlled experiment.
 
+## Next steps
+
+- Test the model on a cohort from a different month.
+- Add trend features, such as games in week 2 compared with week 1.
+- Model *when* players churn, not just whether, with a Cox survival model.
+
 ## Repository contents
 
 | File | What it is |
 |---|---|
-| `lol_churn_analysis.ipynb` | Data collection, analysis and models, with all outputs |
+| `lol_churn_data_collection.ipynb` | Collects the data from the Riot API and builds the dataset |
+| `LOL_Churn_Project.ipynb` | Analysis, models and results |
 | `.gitignore` | Keeps the database, data exports and logs out of the repository |
 
 ---
