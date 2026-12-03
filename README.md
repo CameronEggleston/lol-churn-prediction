@@ -128,6 +128,6 @@ The collected data isn't included in this repository, because it contains player
 
 Author: Cameron Eggleston · [Portfolio](https://cameroneggleston.github.io)
 
-Built with AI coding assistance (Claude). I chose the question, ran the multi-day data collection across four regions, and checked and interpreted the results.
+The data-collection pipeline was built with AI coding assistance (Claude); I chose the question, ran the multi-day data collection across four regions, built the analysis and interpreted the results. I used Claude (AI) to write most of the data-collection pipeline and to help with analysis code, debugging and reviewing the write-up. I checked every result against the notebook outputs.
 
 *This project isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.*
