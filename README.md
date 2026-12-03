@@ -128,6 +128,5 @@ The collected data isn't included in this repository, because it contains player
 
 Author: Cameron Eggleston · [Portfolio](https://cameroneggleston.github.io)
 
-The data-collection pipeline was built with AI coding assistance (Claude); I chose the question, ran the multi-day data collection across four regions, built the analysis and interpreted the results. I used Claude (AI) to write most of the data-collection pipeline and to help with analysis code, debugging and reviewing the write-up. I checked every result against the notebook outputs.
-
+I chose the question and ran the multi-day data collection across four regions. Claude (AI) wrote most of the data-collection pipeline. My first version of the analysis also leaned heavily on AI, so I rewrote it myself to make sure I understood every step, and this notebook is that rewrite. Claude also helped with debugging and editing this write-up, and every number here comes directly from the notebook outputs.
 *This project isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.*
