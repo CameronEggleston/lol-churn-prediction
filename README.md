@@ -4,6 +4,10 @@ Can two weeks of play predict who quits ranked? This project looks at a 75,000-p
 
 **[Open the full analysis notebook →](LOL_Churn_Project.ipynb)**
 
+![Animated summary of the project: study design, who churns, churn by region, what predicts churn, model comparison and churn by risk decile](animation/churn_story.gif)
+
+*The project in under a minute. [Watch the full-quality video](animation/ChurnStory.mp4) · made with [Manim](https://www.manim.community/) ([script](animation/churn_animation.py)).*
+
 ## Key results
 
 | | |
@@ -122,6 +126,7 @@ The collected data isn't included in this repository, because it contains player
 |---|---|
 | `lol_churn_data_collection.ipynb` | Collects the data from the Riot API and builds the dataset |
 | `LOL_Churn_Project.ipynb` | Analysis, models and results |
+| `animation/` | Manim script for the animated summary, plus the rendered video and GIF |
 | `.gitignore` | Keeps the database, data exports and logs out of the repository |
 
 ---
