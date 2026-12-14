@@ -4,6 +4,7 @@ Animated summary of the League of Legends churn project, made with Manim Communi
 Render (from this folder):
     manim -qh churn_animation.py ChurnStory     # 1080p, final quality
     manim -ql churn_animation.py ChurnStory     # 480p, quick preview
+    CHURN_THEME=light manim -qh churn_animation.py ChurnStory -o ChurnStory-light   # light-theme version
 
 The numbers below come from the outputs of LOL_Churn_Project.ipynb.
 No LaTeX is needed: all text uses Manim's Text (Pango).
@@ -32,18 +33,34 @@ MODELS = {                                         # ROC AUC on the held-out tes
 DECILES = [0.5, 0.4, 1.2, 1.3, 2.2, 3.8, 5.3, 8.4, 14.6, 25.5]   # actual churn % by predicted-risk decile, 1 to 10
 TEST_AVERAGE = 6.3                                 # churn % in the test set
 
-# ---------------------------------------------------------------- look (the portfolio site's dark theme)
-# Same palette as cameroneggleston.github.io, so the video sits naturally on the site in both themes.
-config.background_color = "#0d1426"   # navy: the site's dark card colour
+# ---------------------------------------------------------------- look (the portfolio site's palette)
+# Same palette as cameroneggleston.github.io, so the video sits naturally on the site. The site's dark theme is the
+# default; CHURN_THEME=light renders the light-theme version, which the site shows to visitors in light mode:
+#     CHURN_THEME=light manim -qh churn_animation.py ChurnStory -o ChurnStory-light
+import os
+
 FONT = "Inter"            # the site's font; falls back to another sans-serif if Inter isn't installed
-INK = "#f8fafc"           # primary text
-MUTED = "#94a3b8"         # secondary text: subtitles, axis labels
-GRID = "#1e293b"          # hairlines
-AXIS = "#334155"          # baselines
-INDIGO = "#818cf8"        # main data colour (the site's second accent)
-TEAL = "#0fb19c"          # the one highlighted mark per chart (the site's chart teal)
-TEAL_TEXT = "#5eead4"     # the site's accent, for the big highlighted numbers
-ON_BAR = "#0d1426"        # text inside an indigo bar (white on indigo is too faint)
+if os.environ.get("CHURN_THEME", "dark") != "light":
+    config.background_color = "#0d1426"   # navy: the site's dark card colour
+    INK = "#f8fafc"           # primary text
+    MUTED = "#94a3b8"         # secondary text: subtitles, axis labels
+    GRID = "#1e293b"          # hairlines
+    AXIS = "#334155"          # baselines
+    INDIGO = "#818cf8"        # main data colour (the site's second accent)
+    TEAL = "#0fb19c"          # the one highlighted mark per chart (the site's chart teal)
+    TEAL_TEXT = "#5eead4"     # the site's accent, for the big highlighted numbers
+    ON_BAR = "#0d1426"        # text inside an indigo bar (white on indigo is too faint)
+else:
+    config.background_color = "#ffffff"   # the site's light card colour
+    INK = "#0f172a"
+    MUTED = "#64748b"
+    GRID = "#e2e8f0"
+    AXIS = "#cbd5e1"
+    INDIGO = "#4f46e5"        # the light theme's second accent
+    TEAL = "#0d9488"          # the light theme's chart teal
+    TEAL_TEXT = "#0f766e"     # the light theme's accent
+    ON_BAR = "#ffffff"        # white reads well on the deeper light-theme indigo
+
 
 def txt(s, size=26, color=INK, weight=NORMAL):
     return Text(s, font=FONT, font_size=size, color=color, weight=weight)
