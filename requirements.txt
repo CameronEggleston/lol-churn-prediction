@@ -1,0 +1,10 @@
+# Used by both notebooks. Versions aren't pinned; the notebooks were last run on Python 3.14.
+pandas
+numpy
+requests
+pyarrow
+matplotlib
+seaborn
+scikit-learn
+lightgbm
+jupyter
